@@ -109,6 +109,7 @@ function WeekView() {
   const [saveState, setSaveState] = useState<Record<number, 'saving' | 'saved'>>({})
   const saveTimers = useRef<Record<number, number>>({})
   const betting = useBetting(games.map((g) => g.id))
+  const hasUpsetPointsCrown = leagues.find((league) => league.id === id)?.crown_config?.includes('upset_points') ?? false
 
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 15000)
@@ -883,12 +884,12 @@ function WeekView() {
 
                                 <span className={s.sideMeta}>
                                   {p != null
-                                    ? `${Math.round(p * 100)}% · +${Math.round(
+                                    ? `${Math.round(p * 100)}%${hasUpsetPointsCrown ? ` · +${Math.round(
                                         10 * Math.pow(
                                           Math.max(p > 1 ? p / 100 : p, 0.01),
                                           -0.9
                                         )
-                                      )} pts`
+                                      )} pts` : ''}`
                                     : 'Odds pending'}
                                 </span>
                               </button>
