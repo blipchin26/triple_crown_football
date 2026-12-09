@@ -9,6 +9,7 @@ import s from './styles'
 type Prefs = {
   theme: 'system' | 'light' | 'dark'; time_zone: string | null; remind_picks: boolean
   landing: 'last' | 'list'; last_league_id: string | null; share_picks: boolean
+  odds_decimal_places: number; use_my_picks: boolean
 }
 type Reminder = { count: number; week: number; leagueId: string }
 
@@ -28,9 +29,18 @@ export default function PrefsApplier({ userId }: { userId: string }) {
 
   const loadPrefs = useCallback(async () => {
     const { data } = await supabase.from('profiles')
-      .select('theme, time_zone, remind_picks, landing, last_league_id, share_picks')
+      .select('theme, time_zone, remind_picks, landing, last_league_id, share_picks, odds_decimal_places, use_my_picks')
       .eq('id', userId).maybeSingle()
-    if (data) setPrefs(data as Prefs)
+    if (data) {
+      const nextPrefs = data as Prefs
+      setPrefs(nextPrefs)
+      try {
+        localStorage.setItem('tc_odds_decimal_places', String(nextPrefs.odds_decimal_places))
+        localStorage.setItem('tc_use_my_picks', String(nextPrefs.use_my_picks))
+      } catch { /* ignore */ }
+      window.dispatchEvent(new Event('tc-odds-decimals-changed'))
+      window.dispatchEvent(new Event('tc-use-my-picks-changed'))
+    }
   }, [userId])
 
   useEffect(() => {

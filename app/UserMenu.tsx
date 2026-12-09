@@ -68,10 +68,13 @@ export default function UserMenu() {
           <div className={s.menuSep} />
           <div className={s.menuTokens}>Tokens <TokenPill userId={uid} /></div>
           <Link href="/settings/avatar" className={s.menuItem} role="menuitem" onClick={() => setOpen(false)}>
-            Avatar &amp; shop
+            Avatar &amp; Shop
           </Link>
           <Link href="/settings" className={s.menuItem} role="menuitem" onClick={() => setOpen(false)}>
             Profile &amp; settings
+          </Link>
+          <Link href="/bets" className={s.menuItem} role="menuitem" onClick={() => setOpen(false)}>
+            My bets
           </Link>
           <button className={`${s.menuItem} ${s.menuDanger}`} role="menuitem" onClick={logout}>Log out</button>
         </div>

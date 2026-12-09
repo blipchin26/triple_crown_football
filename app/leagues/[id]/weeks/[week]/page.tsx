@@ -896,7 +896,11 @@ function WeekView() {
                           })}
                         </div>
 
-                        <BetPanel game={g} betting={betting} />
+                        <BetPanel game={g} betting={betting} now={now} onAddToParlay={(gameId, side) => {
+                          const params = new URLSearchParams({ game: String(gameId), week, parlay: '1', side })
+                          if (currentLeague?.season_id != null) params.set('season', String(currentLeague.season_id))
+                          router.push(`/bets?${params.toString()}`)
+                        }} />
 
                         {locked && !picks[g.id] && (
                           <p className={s.hint}>

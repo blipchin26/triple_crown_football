@@ -16,6 +16,7 @@ type Profile = {
   bio: string | null; favorite_team: string | null; share_picks: boolean
   share_confidence: boolean; share_survival: boolean; show_week_summary: boolean
   time_zone: string | null; theme: 'system' | 'light' | 'dark'; remind_picks: boolean
+  odds_decimal_places: number; use_my_picks: boolean
   landing: 'last' | 'list'; username_changed_at: string | null
 }
 type Flash = { section: string; kind: 'ok' | 'err'; text: string } | null
@@ -45,7 +46,7 @@ export default function SettingsPage() {
     if (!userId) return
     supabase.auth.getUser().then(({ data: { user } }) => setEmail(user?.email ?? ''))
     supabase.from('profiles')
-      .select('username, avatar_config, bio, favorite_team, share_picks, share_confidence, share_survival, show_week_summary, time_zone, theme, remind_picks, landing, username_changed_at')
+      .select('username, avatar_config, bio, favorite_team, share_picks, share_confidence, share_survival, show_week_summary, time_zone, theme, remind_picks, odds_decimal_places, use_my_picks, landing, username_changed_at')
       .eq('id', userId).single()
       .then(({ data }: { data: Profile | null }) => {
         if (!data) return
@@ -55,6 +56,11 @@ export default function SettingsPage() {
         setTeam(data.favorite_team ?? '')
       })
   }, [userId])
+
+  useEffect(() => {
+    if (!p || window.location.hash !== '#use-my-picks') return
+    document.getElementById('use-my-picks')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [p])
 
   const say = (section: string, kind: 'ok' | 'err', text: string) => setFlash({ section, kind, text })
   const Msg = ({ section }: { section: string }) =>
@@ -252,10 +258,10 @@ export default function SettingsPage() {
               <input type="checkbox" checked={p.show_week_summary}
                 onChange={(e) => patch('prefs', { show_week_summary: e.target.checked })} />
               <div>
-                <div className={s.checkTitle}>Show the weekly summary when I open a league</div>
+                <div className={s.checkTitle}>Show the weekly summary when I open the app</div>
                 <div className={s.checkSub}>
-                  After each week is paid, a popup shows the tokens you earned and your league&apos;s standings.
-                  You can always open it later with the &ldquo;Last week summary&rdquo; button.
+                  After each week is paid, a popup shows the tokens you earned and the standings for each of your leagues.
+                  You can always reopen it with the &ldquo;Last week summary&rdquo; button on the leagues home page.
                 </div>
               </div>
             </label>
@@ -290,6 +296,26 @@ export default function SettingsPage() {
               </div>
             </div>
             <Msg section="prefs" />
+
+            {/* ---------- Betting ---------- */}
+            <div className={s.sectionTitle}>Betting</div>
+            <div className={s.field}>
+              <label className={s.label} htmlFor="odds-decimals">Decimal places for betting odds</label>
+              <div className={s.selectWrap}>
+                <select id="odds-decimals" className={s.select} value={p.odds_decimal_places}
+                  onChange={(e) => patch('prefs', { odds_decimal_places: Number(e.target.value) })}>
+                  {[2, 3, 4].map((digits) => <option key={digits} value={digits}>{digits} decimal places</option>)}
+                </select>
+              </div>
+            </div>
+            <label className={s.check} id="use-my-picks">
+              <input type="checkbox" checked={p.use_my_picks}
+                onChange={(e) => patch('prefs', { use_my_picks: e.target.checked })} />
+              <div>
+                <div className={s.checkTitle}>Use my picks when adding all games to a parlay</div>
+                <div className={s.checkSub}>Uses your selected teams where available; games without a pick use the higher-odds favorite.</div>
+              </div>
+            </label>
 
             {/* ---------- Account ---------- */}
             <div className={s.sectionTitle}>Account</div>
