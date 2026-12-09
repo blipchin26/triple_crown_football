@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { supabase } from '../../../../../lib/supabase'
 import { useRequireUser } from '../../../../../lib/useRequireUser'
 import BetPanel, { useBetting } from '../../BetPanel'
+import { upsetPoints } from '../../../../../lib/scoring'
 import InfoTip from '../../../../InfoTip'
 import s from '../../../../styles'
 
@@ -884,12 +885,7 @@ function WeekView() {
 
                                 <span className={s.sideMeta}>
                                   {p != null
-                                    ? `${Math.round(p * 100)}%${hasUpsetPointsCrown ? ` · +${Math.round(
-                                        10 * Math.pow(
-                                          Math.max(p > 1 ? p / 100 : p, 0.01),
-                                          -0.9
-                                        )
-                                      )} pts` : ''}`
+                                    ? `${Math.round(p * 100)}%${hasUpsetPointsCrown ? ` · +${upsetPoints(p)} pts` : ''}`
                                     : 'Odds pending'}
                                 </span>
                               </button>
