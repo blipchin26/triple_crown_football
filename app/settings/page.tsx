@@ -312,8 +312,8 @@ export default function SettingsPage() {
               <input type="checkbox" checked={p.use_my_picks}
                 onChange={(e) => patch('prefs', { use_my_picks: e.target.checked })} />
               <div>
-                <div className={s.checkTitle}>Use my picks when adding all games to a parlay</div>
-                <div className={s.checkSub}>Uses your selected teams where available; games without a pick use the higher-odds favorite.</div>
+                <div className={s.checkTitle}>Use my picks when adding games to a parlay</div>
+                <div className={s.checkSub}>Uses your selected team for individual or all-game additions when available; games without a pick use the higher-odds favorite.</div>
               </div>
             </label>
 

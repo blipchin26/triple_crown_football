@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { supabase } from '../../../../../lib/supabase'
 import { useRequireUser } from '../../../../../lib/useRequireUser'
+import { useUseMyPicks } from '../../../../../lib/prefs'
 import BetPanel, { useBetting } from '../../BetPanel'
 import { upsetPoints } from '../../../../../lib/scoring'
 import InfoTip from '../../../../InfoTip'
@@ -86,6 +87,7 @@ function WeekView() {
   const { id, week } = useParams<{ id: string; week: string }>()
   const router = useRouter()
   const userId = useRequireUser()
+  const useMyPicks = useUseMyPicks()
 
   const [leagues, setLeagues] = useState<MyLeague[]>([])
   const [shared, setShared] = useState(false)
@@ -894,7 +896,8 @@ function WeekView() {
                         </div>
 
                         <BetPanel game={g} betting={betting} now={now} onAddToParlay={(gameId, side) => {
-                          const params = new URLSearchParams({ game: String(gameId), week, parlay: '1', side })
+                          const selectedSide = useMyPicks ? picks[gameId] ?? side : side
+                          const params = new URLSearchParams({ game: String(gameId), week, parlay: '1', side: selectedSide })
                           if (currentLeague?.season_id != null) params.set('season', String(currentLeague.season_id))
                           router.push(`/bets?${params.toString()}`)
                         }} />

@@ -179,27 +179,39 @@ function BetsView() {
 	requestAnimationFrame(() => parlayBuilderRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
   }
 
-  async function addAllGames(defaultLegs: ParlayDraft) {
-	const nextLegs = { ...defaultLegs }
-	if (useMyPicks && userId && pickScope) {
-	  const gameIds = Object.keys(defaultLegs).map(Number)
-	  const pickQuery = supabase.from('picks').select('game_id, picked')
-		.eq('user_id', userId).in('game_id', gameIds)
-	  const result = pickScope.share_picks
-		? await pickQuery.is('league_id', null)
-		: pickScope.last_league_id
-		  ? await pickQuery.eq('league_id', pickScope.last_league_id)
-		  : { data: [], error: null }
-	  if (result.error) {
-		setError(`Could not load your picks: ${result.error.message}`)
-		return
-	  }
-	  for (const pick of (result.data ?? []) as { game_id: number; picked: Side | null }[]) {
-		if (pick.picked === 'home' || pick.picked === 'away') nextLegs[pick.game_id] = pick.picked
-	  }
+  async function loadMyPicks(gameIds: number[]): Promise<ParlayDraft | null> {
+	if (!useMyPicks || !userId || !pickScope || gameIds.length === 0) return {}
+	if (!pickScope.share_picks && !pickScope.last_league_id) return {}
+
+	const pickQuery = supabase.from('picks').select('game_id, picked')
+	  .eq('user_id', userId).in('game_id', gameIds)
+	const { data, error: pickError } = pickScope.share_picks
+	  ? await pickQuery.is('league_id', null)
+	  : await pickQuery.eq('league_id', pickScope.last_league_id as string)
+	if (pickError) {
+	  setError(`Could not load your picks: ${pickError.message}`)
+	  return null
 	}
+
+	const picks: ParlayDraft = {}
+	for (const pick of (data ?? []) as { game_id: number; picked: Side | null }[]) {
+	  if (pick.picked === 'home' || pick.picked === 'away') picks[pick.game_id] = pick.picked
+	}
+	return picks
+  }
+
+  async function addGameToParlay(gameId: number, fallbackSide: Side) {
+	const picks = await loadMyPicks([gameId])
+	if (!picks) return
 	setError('')
-	setDraft(nextLegs)
+	setDraft((current) => ({ ...current, [gameId]: picks[gameId] ?? fallbackSide }))
+  }
+
+  async function addAllGames(defaultLegs: ParlayDraft) {
+	const picks = await loadMyPicks(Object.keys(defaultLegs).map(Number))
+	if (!picks) return
+	setError('')
+	setDraft({ ...defaultLegs, ...picks })
   }
 
   const isUpcomingWeek = weekGames.some((game) => new Date(game.kickoff_at).getTime() > now)
@@ -254,7 +266,7 @@ function BetsView() {
 			  <ParlayBuilder
 				games={weekGames} betting={betting} now={now} selected={draft} expanded={builderOpen} useMyPicks={useMyPicks}
 				onToggle={() => setBuilderOpen((open) => !open)}
-				onAddGame={(gameId, side) => setDraft((current) => ({ ...current, [gameId]: side }))}
+				onAddGame={addGameToParlay}
 				onRemoveGame={(gameId) => setDraft((current) => { const next = { ...current }; delete next[gameId]; return next })}
 				onSelectSide={(gameId, side) => setDraft((current) => ({ ...current, [gameId]: side }))}
 				onAddAll={addAllGames}
